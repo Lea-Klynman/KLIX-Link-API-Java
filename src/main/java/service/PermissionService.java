@@ -1,38 +1,79 @@
 package service;
 
+import org.modelmapper.ModelMapper;
+import org.springframework.stereotype.Service;
+import persistance.dao.PermissionRepository;
+import persistance.model.Permission;
 import persistance.model.PermissionDTO;
 
-import java.util.List;
+import java.util.*;
+import java.util.stream.Collectors;
 
-public class PermissionService implements IPermissionService{
-    
-    @Override
-    public PermissionDTO addPermission(PermissionDTO permission) {
-        return null;
+@Service
+
+public class PermissionService{
+
+    private final PermissionRepository permissionRepository;
+    private final ModelMapper modelMapper;
+
+    public PermissionService(PermissionRepository permissionRepository, ModelMapper modelMapper) {
+        this.permissionRepository = permissionRepository;
+        this.modelMapper = modelMapper;
     }
 
-    @Override
+    public PermissionDTO addPermission(PermissionDTO permissionDTO) {
+
+        Permission permission = modelMapper.map(permissionDTO, Permission.class);
+        Permission saved = permissionRepository.save(permission);
+        return modelMapper.map(saved, PermissionDTO.class);
+    }
+
+
+
     public PermissionDTO getPermissionById(Integer id) {
-        return null;
+
+        return permissionRepository.findById(id)
+                .map(p -> modelMapper.map(p , PermissionDTO.class))
+                .orElse(null);
     }
 
-    @Override
+
+
     public PermissionDTO getPermissionByName(String name) {
-        return null;
+
+        return permissionRepository.findByPermissionName(name)
+                .map(p -> modelMapper.map(p, PermissionDTO.class))
+                .orElse(null);
     }
 
-    @Override
+
+
     public List<PermissionDTO> getAllPermissions() {
-        return List.of();
+
+        return permissionRepository.findAll().stream()
+                .map(p -> modelMapper.map(p, PermissionDTO.class))
+                .collect(Collectors.toList());
     }
 
-    @Override
-    public PermissionDTO updatePermission(Integer id, PermissionDTO permission) {
-        return null;
+
+
+    public PermissionDTO updatePermission(Integer id, PermissionDTO permissionDTO) {
+        Optional<Permission> optionalPermission = permissionRepository.findById(id);
+        if (optionalPermission.isEmpty()) return null;
+
+        Permission permission = optionalPermission.get();
+        if (permissionDTO.getPermissionName() != null) permission.setPermissionName(permissionDTO.getPermissionName());
+        if (permissionDTO.getDescription() != null) permission.setDescription(permissionDTO.getDescription());
+
+        Permission updated = permissionRepository.save(permission);
+        return modelMapper.map(updated, PermissionDTO.class);
     }
 
-    @Override
+
+
     public boolean removePermission(Integer id) {
-        return false;
+        if (!permissionRepository.existsById(id)) return false;
+        permissionRepository.deleteById(id);
+        return true;
     }
 }
